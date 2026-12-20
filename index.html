@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width,
+                 initial-scale=1,
+                 maximum-scale=1,
+                 user-scalable=no,
+                 viewport-fit=cover"
+    >
+
+    <meta name="theme-color" content="#101821">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <title>DISTRICT ZERO 3D</title>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <style>
+        :root {
+            --accent: #42edce;
+            --panel: rgba(10, 18, 27, 0.86);
+            --border: rgba(255, 255, 255, 0.16);
+            --safe-left: max(12px, env(safe-area-inset-left));
+            --safe-right: max(12px, env(safe-area-inset-right));
+            --safe-top: max(10px, env(safe-area-inset-top));
+            --safe-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            background: #101821;
+            color: white;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            touch-action: none;
+        }
+
+        button,
+        select,
+        input {
+            font: inherit;
+        }
+
+        button {
+            color: white;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            border-radius: 12px;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        button:active {
+            background: rgba(66, 237, 206, 0.4);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        #game {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        #hud {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 10px;
+        }
+
+        #vitals {
+            position: absolute;
+            left: var(--safe-left);
+            top: var(--safe-top);
+            width: clamp(145px, 23vw, 215px);
+        }
+
+        #district {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 7px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 4px 0;
+        }
+
+        .bar-label {
+            width: 34px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .bar {
+            flex: 1;
+            height: 6px;
+            background: #293442;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transform-origin: left center;
+        }
+
+        #hp {
+            background: #f45265;
+        }
+
+        #armor {
+            background: #52afff;
+        }
+
+        #stamina {
+            background: #42edce;
+        }
+
+        #hunger {
+            background: #ffc65e;
+        }
+
+        .bar-value {
+            width: 24px;
+            font-size: 10px;
+            text-align: right;
+        }
+
+        #money {
+            position: absolute;
+            right: var(--safe-right);
+            top: var(--safe-top);
+            text-align: right;
+            font-size: 12px;
+            min-width: 130px;
+        }
+
+        #cash {
+            font-size: 19px;
+            color: #79f89a;
+            font-weight: 900;
+        }
+
+        #bank {
+            color: #a8d2ff;
+            margin-top: 4px;
+        }
+
+        #tokens {
+            color: #ffce65;
+            margin-top: 4px;
+        }
+
+        #keys {
+            margin-top: 5px;
+            color: #e8eaf2;
+        }
+
+        #top-center {
+            position: absolute;
+            top: var(--safe-top);
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            text-shadow: 0 1px 5px #000;
+        }
+
+        #compass {
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        #clock {
+            margin-top: 4px;
+            font-size: 12px;
+        }
+
+        #stats {
+            margin-top: 4px;
+            font-size: 10px;
+            color: #a8f8d9;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #263746;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #0008;
+        }
+
+        #controls {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        #move-zone,
+        #look-zone {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 50%;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        #move-zone {
+            left: 0;
+        }
+
+        #look-zone {
+            right: 0;
+        }
+
+        #joystick {
+            position: fixed;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 2px solid #ffffff38;
+            background: #13243645;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        #stick {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            left: 33px;
+            top: 33px;
+            border-radius: 50%;
+            border: 2px solid #ffffff70;
+            background: #b6fff454;
+        }
+
+        .action {
+            position: absolute;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(12, 24, 37, 0.62);
+            pointer-events: auto;
+        }
+
+        .action.pressed {
+            border-color: var(--accent);
+            background: #42edce55;
+        }
+
+        #jump {
+            right: calc(var(--safe-right) + 5px);
+            bottom: calc(var(--safe-bottom) + 73px);
+        }
+
+        #crouch {
+            right: calc(var(--safe-right) + 5px);
+            bottom: var(--safe-bottom);
+        }
+
+        #run {
+            right: calc(var(--safe-right) + 77px);
+            bottom: var(--safe-bottom);
+        }
+
+        #use {
+            right: calc(var(--safe-right) + 77px);
+            bottom: calc(var(--safe-bottom) + 73px);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        #pause {
+            position: absolute;
+            right: var(--safe-right);
+            top: calc(var(--safe-top) + 122px);
+            width: 42px;
+            height: 42px;
+            font-size: 20px;
+            pointer-events: auto;
+        }
+
+        #hint {
+            position: absolute;
+            bottom: 19%;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 55%;
+            font-size: 12px;
+            text-align: center;
+            padding: 8px 14px;
+            border-radius: 9px;
+            background: #101820bb;
+        }
+
+        #toast {
+            position: absolute;
+            top: 27%;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 78%;
+            padding: 11px 18px;
+            background: #101b27ee;
+            border-left: 3px solid var(--accent);
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        #damage {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 6;
+            opacity: 0;
+            background:
+                radial-gradient(
+                    transparent 35%,
+                    rgba(255, 0, 20, 0.55)
+                );
+            transition: opacity 0.25s;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #07111bd9;
+        }
+
+        #loading {
+            z-index: 30;
+            flex-direction: column;
+            background:
+                radial-gradient(
+                    circle at 50% 35%,
+                    #203d48,
+                    #081019 70%
+                );
+        }
+
+        .logo {
+            font-size: clamp(26px, 6vw, 64px);
+            font-weight: 1000;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        #loading-text {
+            color: #a9bdca;
+            margin: 18px;
+            font-size: 13px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        #start {
+            min-width: 200px;
+            padding: 15px;
+            color: #10241f;
+            background: var(--accent);
+            font-weight: 900;
+        }
+
+        #menu-card {
+            width: min(520px, 92vw);
+            max-height: 91dvh;
+            overflow-y: auto;
+            touch-action: pan-y;
+            padding: 20px;
+            background: #101c29;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+        }
+
+        #menu-card h2 {
+            margin: 0 0 15px;
+            font-size: 23px;
+        }
+
+        #menu-card h3 {
+            font-size: 13px;
+            color: var(--accent);
+            margin: 17px 0 8px;
+        }
+
+        .setting {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 12px 0;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        select {
+            color: white;
+            background: #263748;
+            border: 1px solid #ffffff30;
+            border-radius: 7px;
+            padding: 8px;
+        }
+
+        #menu-card button {
+            padding: 12px;
+            touch-action: manipulation;
+        }
+
+        #resume {
+            width: 100%;
+            background: #167866;
+            font-weight: 800;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .small {
+            font-size: 11px;
+            color: #8fa8bc;
+            line-height: 1.5;
+        }
+
+        #reset {
+            color: #ff8585;
+        }
+
+        #rotate {
+            position: fixed;
+            bottom: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffffff80;
+            font-size: 10px;
+            pointer-events: none;
+            z-index: 8;
+            white-space: nowrap;
+        }
+
+        @media (orientation: landscape) {
+            #rotate {
+                display: none;
+            }
+        }
+
+        @media (max-height: 380px) {
+            .action {
+                width: 50px;
+                height: 50px;
+                font-size: 10px;
+            }
+
+            .panel {
+                padding: 7px;
+            }
+
+            #pause {
+                top: 110px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="game"></canvas>
+
+    <div id="controls">
+
+        <div id="move-zone"></div>
+        <div id="look-zone"></div>
+
+        <div id="joystick" hidden>
+            <div id="stick"></div>
+        </div>
+
+        <button class="action" id="jump">ПРЫЖОК</button>
+        <button class="action" id="crouch">ПРИСЕД</button>
+        <button class="action" id="run">БЕГ</button>
+        <button class="action" id="use">USE</button>
+
+        <button id="pause">Ⅱ</button>
+
+    </div>
+
+    <div id="hud">
+
+        <div id="vitals" class="panel">
+
+            <div id="district">Деловой центр</div>
+
+            <div class="bar-row">
+                <span class="bar-label">HP</span>
+                <div class="bar">
+                    <div class="bar-fill" id="hp"></div>
+                </div>
+                <span class="bar-value" id="hp-value">100</span>
+            </div>
+
+            <div class="bar-row">
+                <span class="bar-label">БРОН</span>
+                <div class="bar">
+                    <div class="bar-fill" id="armor"></div>
+                </div>
+                <span class="bar-value" id="armor-value">0</span>
+            </div>
+
+            <div class="bar-row">
+                <span class="bar-label">БЕГ</span>
+                <div class="bar">
+                    <div class="bar-fill" id="stamina"></div>
+                </div>
+                <span class="bar-value" id="stamina-value">100</span>
+            </div>
+
+            <div class="bar-row">
+                <span class="bar-label">ЕДА</span>
+                <div class="bar">
+                    <div class="bar-fill" id="hunger"></div>
+                </div>
+                <span class="bar-value" id="hunger-value">100</span>
+            </div>
+
+        </div>
+
+        <div id="money" class="panel">
+            <div id="cash">$0</div>
+            <div id="bank">Банк: $0</div>
+            <div id="tokens">Жетоны: 0</div>
+            <div id="keys">Ключи: 0/6</div>
+        </div>
+
+        <div id="top-center">
+            <div id="compass">С · 000°</div>
+            <div id="clock">09:00</div>
+            <div id="stats">FPS: 0</div>
+        </div>
+
+        <div id="crosshair"></div>
+
+        <div id="toast" hidden></div>
+        <div id="hint" hidden></div>
+
+    </div>
+
+    <div id="damage"></div>
+
+    <div id="rotate">
+        Для удобства поверните телефон горизонтально
+    </div>
+
+    <div class="overlay" id="loading">
+
+        <div class="logo">
+            DISTRICT <span>ZERO</span> 3D
+        </div>
+
+        <div id="loading-text">
+            Загрузка движка…
+        </div>
+
+        <button id="start" hidden>
+            НАЧАТЬ ИГРУ
+        </button>
+
+    </div>
+
+    <div class="overlay" id="menu" hidden>
+
+        <div id="menu-card">
+
+            <h2>DISTRICT ZERO 3D</h2>
+
+            <button id="resume">ПРОДОЛЖИТЬ</button>
+
+            <h3>ГРАФИКА</h3>
+
+            <div class="setting">
+                <label for="quality">Качество</label>
+                <select id="quality">
+                    <option value="low">Low — 30 FPS</option>
+                    <option value="medium">Medium — 60 FPS</option>
+                    <option value="high">High — 90 FPS</option>
+                    <option value="ultra">Ultra — 120 FPS</option>
+                </select>
+            </div>
+
+            <div class="setting">
+                <label for="sensitivity">Чувствительность</label>
+                <input
+                    id="sensitivity"
+                    type="range"
+                    min="0.4"
+                    max="2.5"
+                    step="0.1"
+                    value="1"
+                >
+            </div>
+
+            <div class="setting">
+                <label for="sound">Звук</label>
+                <input id="sound" type="checkbox" checked>
+            </div>
+
+            <div class="setting">
+                <label for="show-fps">Показывать FPS</label>
+                <input id="show-fps" type="checkbox" checked>
+            </div>
+
+            <h3>БЫСТРОЕ ПЕРЕМЕЩЕНИЕ</h3>
+
+            <div id="travel" class="menu-grid"></div>
+
+            <p class="small">
+                Тестовая функция первой сборки.
+                Позволяет быстро проверить все шесть районов.
+            </p>
+
+            <h3>СИСТЕМА</h3>
+
+            <div class="menu-grid">
+                <button id="fullscreen">Полный экран</button>
+                <button id="save">Сохранить</button>
+                <button id="respawn">Возродиться</button>
+                <button id="reset">Новая игра</button>
+            </div>
+
+            <p class="small" id="system-info"></p>
+
+            <p class="small">
+                DISTRICT ZERO 3D · v0.1.0<br>
+                World & Player Foundation
+            </p>
+
+        </div>
+
+    </div>
+
+    <script type="module">
+        import("./src/main.js").catch(error => {
+            console.error(error);
+
+            document.getElementById("loading").hidden = false;
+
+            document.getElementById("loading-text").textContent =
+                "Ошибка запуска: " + error.message +
+                ". Проверьте подключение, WebGL 2 и адрес сервера.";
+        });
+    </script>
+
+</body>
+</html>
